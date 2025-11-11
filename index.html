@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>💫 Ecommerce Bella Vita - Diva Rodríguez</title>
+  <meta name="description" content="Tienda de ropa y accesorios Bella Vita. Carrito con Map, filtro por categoría, totales automáticos, persistencia y PayPal Sandbox."/>
+
+  <!-- Paleta: beige, blanco, amarillo -->
+  <style>
+    :root {
+      --beige: #f5efe6;
+      --beige-2: #e9e1d6;
+      --yellow: #ffd54a; /* amarillo suave, buen contraste con texto oscuro */
+      --yellow-600: #e6be00;
+      --text: #2a2a2a;
+      --muted: #6b6b6b;
+      --white: #ffffff;
+      --ok: #2e7d32;
+      --danger: #c62828;
+      --card: #ffffff;
+      --shadow: 0 8px 24px rgba(0,0,0,.08);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background: linear-gradient(180deg, var(--beige), var(--white));
+    }
+
+    header {
+      background: var(--white);
+      position: sticky; top: 0; z-index: 10;
+      border-bottom: 1px solid var(--beige-2);
+      box-shadow: var(--shadow);
+    }
+    .wrap {
+      max-width: 1100px; margin: 0 auto; padding: 16px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 12px; justify-content: space-between;
+    }
+    .brand h1 { font-size: clamp(1.2rem, 2.2vw, 1.8rem); margin: 0; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 999px;
+      background: var(--yellow); font-weight: 600; box-shadow: var(--shadow);
+    }
+
+    main.wrap { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
+    @media (max-width: 920px){ main.wrap { grid-template-columns: 1fr; } }
+
+    /* Filtro */
+    .filtros { display: flex; gap: 12px; align-items: center; padding: 12px 0; }
+    label { font-weight: 600; color: var(--muted); }
+    select { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--beige-2); background: var(--white); }
+    .search { flex: 1; }
+    .search input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--beige-2); }
+
+    /* Grid de productos */
+    #productos {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px;
+    }
+    @media (max-width: 1100px){ #productos { grid-template-columns: repeat(3, 1fr);} }
+    @media (max-width: 780px){ #productos { grid-template-columns: repeat(2, 1fr);} }
+    @media (max-width: 520px){ #productos { grid-template-columns: 1fr;} }
+
+    .card {
+      background: var(--card); border: 1px solid var(--beige-2); border-radius: var(--radius);
+      box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column;
+      transition: transform .12s ease;
+    }
+    .card:hover { transform: translateY(-2px); }
+    .media { aspect-ratio: 4/3; width: 100%; object-fit: cover; background: var(--beige-2); }
+    .body { padding: 12px; display: grid; gap: 8px; }
+    .title { font-size: 1rem; margin: 0; }
+    .price { font-weight: 700; }
+
+    .btn, button {
+      appearance: none; border: none; cursor: pointer; border-radius: 12px; padding: 10px 12px; font-weight: 600;
+    }
+    .btn-primary { background: var(--yellow); }
+    .btn-primary:hover { background: var(--yellow-600); }
+    .btn-ghost { background: transparent; border: 1px solid var(--beige-2); }
+
+    /* Carrito */
+    .carrito { position: sticky; top: 88px; background: var(--white); border: 1px solid var(--beige-2); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .carrito header { border: 0; box-shadow: none; position: static; }
+    .carrito .box { padding: 16px; }
+    .carrito h2 { margin: 0; font-size: 1.1rem; }
+    #lista-carrito { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; max-height: 320px; overflow: auto; }
+    .row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+    .muted { color: var(--muted); font-size: .9rem; }
+    .qty { display: inline-flex; align-items: center; gap: 8px; }
+    .icon { width: 28px; height: 28px; border-radius: 8px; display: inline-grid; place-items: center; border: 1px solid var(--beige-2); background: var(--white); }
+
+    .totales { display: grid; gap: 6px; margin-top: 8px; }
+    .totales .line { display: flex; justify-content: space-between; }
+    .totales .line strong { font-weight: 700; }
+
+    .actions { display: grid; gap: 8px; margin-top: 12px; }
+    #btn-vaciar { background: var(--danger); color: #fff; }
+    #btn-finalizar { background: var(--ok); color: #fff; }
+
+    footer { margin: 40px 0; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap brand" aria-label="Barra superior">
+      <h1>💫 Ecommerce Bella Vita - Diva Rodríguez</h1>
+      <span class="badge" aria-live="polite">👜 En carrito: <strong id="cantidad-carrito">0</strong></span>
+    </div>
+  </header>
+
+  <main class="wrap" role="main">
+    <section aria-labelledby="filtro-titulo">
+      <h2 id="filtro-titulo" class="sr-only" style="position:absolute;left:-9999px;">Filtrar productos</h2>
+      <div class="filtros">
+        <label for="categoria">Categoría</label>
+        <select id="categoria" aria-label="Filtrar por categoría">
+          <option value="">Todas</option>
+        </select>
+        <div class="search">
+          <input id="buscar" type="search" placeholder="Buscar por nombre…" aria-label="Buscar productos" />
+        </div>
+      </div>
+    </section>
+
+    <section id="productos" aria-label="Listado de productos"></section>
+
+    <aside class="carrito" aria-label="Carrito de compras">
+      <div class="box">
+        <h2>🧾 Carrito</h2>
+        <ul id="lista-carrito"></ul>
+        <div class="totales" aria-live="polite">
+          <div class="line"><span>Subtotal</span><span id="subtotal-text">$0.00</span></div>
+          <div class="line"><span>Impuestos</span><span id="impuestos-text">$0.00</span></div>
+          <div class="line"><span>Descuento</span><span id="descuento-text">$0.00</span></div>
+          <div class="line"><strong>Total</strong><strong id="total-text">$0.00</strong></div>
+        </div>
+        <div class="actions">
+          <button id="btn-vaciar" type="button">🧼 Vaciar carrito</button>
+          <button id="btn-finalizar" type="button">✅ Finalizar compra (sin PayPal)</button>
+          <div id="paypal-button-container" style="display:none;"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    © <span id="year"></span> Bella Vita — Ropa & Accesorios
+  </footer>
+
+  <!-- PayPal SDK (Sandbox). Reemplazar client-id=sb por tu Client ID sandbox al desplegar. -->
+  <script src="https://www.paypal.com/sdk/js?client-id=sb&currency=USD"></script>
+
+  <script>
+    // ====== Configuración ======
+    const CURRENCY = 'USD';
+    const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: CURRENCY });
+    const TAX_RATE = 0.08; // 8% de ejemplo, ajustable
+    const DISCOUNT_THRESHOLD = 120; // aplica descuento si el subtotal supera este monto
+    const DISCOUNT_RATE = 0.10; // 10% de descuento
+    const LS_CART_KEY = 'bv_cart_v1';
+
+    // ====== Dataset (incluye tus 5 productos, más algunos del rubro) ======
+    const productos = [
+      { id: 1, nombre: "Ear Cuffs", precio: 25.00, categoria: "Accesorios", imagen: "https://i.pinimg.com/736x/ab/f4/71/abf47118e102082f03c78e6d575dff14.jpg" },
+      { id: 2, nombre: "Buso Tejido", precio: 18.00, categoria: "Ropa", imagen: "https://static.mercdn.net/item/detail/orig/photos/m75253885909_1.jpg?1507438365" },
+      { id: 3, nombre: "Collar 'Promessa'", precio: 30.00, categoria: "Joyería", imagen: "https://cdn.notonthehighstreet.com/fs/b2/35/73d3-ace9-43de-a5b6-6ddf677d5cb0/original_mini-personalised-two-ring-birthstone-russian-necklace.jpg" },
+      { id: 4, nombre: "Cardigan", precio: 18.00, categoria: "Ropa", imagen: "https://akamai-scene7.garnethill.com/is/image/garnethill/500337_BLCK?$pdp_hero$" },
+      { id: 5, nombre: "Collar", precio: 22.00, categoria: "Joyería", imagen: "https://i.pinimg.com/736x/4e/12/67/4e1267ec2e938ebea69cfdc31a3af8be.jpg" },
+      // extra muestra
+      { id: 6, nombre: "Sombrero Panamá", precio: 28.00, categoria: "Accesorios", imagen: "https://images.unsplash.com/photo-1520975916090-3105956dac38?q=80&w=1200&auto=format&fit=crop" },
+      { id: 7, nombre: "Blusa Lino", precio: 34.00, categoria: "Ropa", imagen: "https://images.unsplash.com/photo-1520975926215-79bf8c532f49?q=80&w=1200&auto=format&fit=crop" },
+      { id: 8, nombre: "Aretes Perla", precio: 26.00, categoria: "Joyería", imagen: "https://images.unsplash.com/photo-1565249277358-4a0c2e18b5b0?q=80&w=1200&auto=format&fit=crop" },
+      { id: 9, nombre: "Cinturón Cuero", precio: 24.00, categoria: "Accesorios", imagen: "https://images.unsplash.com/photo-1520975693416-9bcae1c7b819?q=80&w=1200&auto=format&fit=crop" },
+      { id: 10, nombre: "Pantalón Palazzo", precio: 39.00, categoria: "Ropa", imagen: "https://images.unsplash.com/photo-1539533113208-f6df8cc8b543?q=80&w=1200&auto=format&fit=crop" }
+    ];
+
+    // ====== Estado ======
+    const cart = new Map(); // id -> { producto, cantidad }
+
+    // ====== DOM refs ======
+    const grid = document.querySelector('#productos');
+    const ddCategoria = document.querySelector('#categoria');
+    const inputBuscar = document.querySelector('#buscar');
+    const lista = document.querySelector('#lista-carrito');
+    const cantidadCarrito = document.querySelector('#cantidad-carrito');
+    const subtotalText = document.querySelector('#subtotal-text');
+    const impuestosText = document.querySelector('#impuestos-text');
+    const descuentoText = document.querySelector('#descuento-text');
+    const totalText = document.querySelector('#total-text');
+    const btnVaciar = document.querySelector('#btn-vaciar');
+    const btnFinalizar = document.querySelector('#btn-finalizar');
+    const ppContainer = document.querySelector('#paypal-button-container');
+
+    // ====== Utilidades ======
+    const money = (n) => fmt.format(n);
+    const byId = (id) => productos.find(p => p.id === id);
+
+    const loadCart = () => {
+      try {
+        const raw = localStorage.getItem(LS_CART_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        parsed.forEach(([id, { cantidad }]) => {
+          const prod = byId(Number(id));
+          if (prod) cart.set(Number(id), { producto: prod, cantidad });
+        });
+      } catch (e) { console.warn('No se pudo cargar carrito', e); }
+    };
+
+    const saveCart = () => {
+      const arr = Array.from(cart.entries()).map(([id, { cantidad }]) => [id, { cantidad }]);
+      localStorage.setItem(LS_CART_KEY, JSON.stringify(arr));
+    };
+
+    // ====== Render Productos ======
+    function renderCategorias(){
+      const cats = Array.from(new Set(productos.map(p => p.categoria))).sort();
+      ddCategoria.innerHTML = '<option value="">Todas</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function renderProductos(list){
+      grid.innerHTML = '';
+      list.forEach(p => {
+        const el = document.createElement('article');
+        el.className = 'card';
+        el.innerHTML = `
+          <img class="media" src="${p.imagen}" alt="${p.nombre}" onerror="this.src='https://via.placeholder.com/600x450?text=Bella+Vita'"/>
+          <div class="body">
+            <h3 class="title">${p.nombre}</h3>
+            <div class="row"><span class="price">${money(p.precio)}</span><button class="btn btn-primary btn-add" data-id="${p.id}">Agregar</button></div>
+            <p class="muted">${p.categoria}</p>
+          </div>`;
+        grid.appendChild(el);
+      });
+    }
+
+    function applyFilters(){
+      const q = inputBuscar.value.trim().toLowerCase();
+      const cat = ddCategoria.value;
+      const base = productos.filter(p => (!cat || p.categoria === cat) && (!q || p.nombre.toLowerCase().includes(q)) );
+      renderProductos(base);
+    }
+
+    // ====== Carrito (Map) ======
+    function upsertItem(id, delta){
+      const prod = byId(id); if (!prod) return;
+      const row = cart.get(id) || { producto: prod, cantidad: 0 };
+      row.cantidad = Math.max(0, row.cantidad + delta);
+      if (row.cantidad === 0) cart.delete(id); else cart.set(id, row);
+      refreshCart();
+    }
+
+    function removeItem(id){ cart.delete(id); refreshCart(); }
+
+    function refreshCart(){
+      // pintar líneas
+      lista.innerHTML = '';
+      cart.forEach(({ producto, cantidad }) => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <div class="row">
+            <div>
+              <strong>${producto.nombre}</strong>
+              <div class="muted">${money(producto.precio)} c/u</div>
+            </div>
+            <div class="qty" aria-label="Controles de cantidad">
+              <button class="icon dec" data-id="${producto.id}" aria-label="Disminuir">−</button>
+              <span>${cantidad}</span>
+              <button class="icon inc" data-id="${producto.id}" aria-label="Aumentar">+</button>
+              <button class="icon del" data-id="${producto.id}" aria-label="Eliminar">✕</button>
+            </div>
+          </div>`;
+        lista.appendChild(li);
+      });
+
+      // totales
+      const subtotal = Array.from(cart.values()).reduce((acc, { producto, cantidad }) => acc + producto.precio * cantidad, 0);
+      const descuento = subtotal >= DISCOUNT_THRESHOLD ? subtotal * DISCOUNT_RATE : 0;
+      const impuestos = (subtotal - descuento) * TAX_RATE;
+      const total = Math.max(0, subtotal - descuento + impuestos);
+
+      subtotalText.textContent = money(subtotal);
+      impuestosText.textContent = money(impuestos);
+      descuentoText.textContent = money(descuento);
+      totalText.textContent = money(total);
+      cantidadCarrito.textContent = Array.from(cart.values()).reduce((n, r) => n + r.cantidad, 0);
+
+      // persistencia
+      saveCart();
+
+      // PayPal condicional
+      renderPayPal(total);
+    }
+
+    // ====== PayPal ======
+    let paypalRendered = false; // control simple
+    function renderPayPal(total){
+      if (total > 0){
+        ppContainer.style.display = 'block';
+        ppContainer.innerHTML = ''; // re-render limpio
+        if (window.paypal && typeof window.paypal.Buttons === 'function'){
+          window.paypal.Buttons({
+            style: { shape: 'pill', color: 'gold', layout: 'vertical', label: 'paypal' },
+            createOrder: (data, actions) => {
+              return actions.order.create({
+                purchase_units: [{ amount: { value: (total.toFixed(2)) } }]
+              });
+            },
+            onApprove: async (data, actions) => {
+              try { await actions.order.capture(); } catch (e) {}
+              alert('🎉 ¡Pago aprobado! Gracias por tu compra en Bella Vita.');
+              cart.clear();
+              refreshCart();
+            },
+            onError: (err) => {
+              console.error('PayPal error', err);
+              alert('Hubo un problema con PayPal. Intenta nuevamente.');
+            }
+          }).render('#paypal-button-container');
+          paypalRendered = true;
+        }
+      } else {
+        ppContainer.style.display = 'none';
+        ppContainer.innerHTML = '';
+        paypalRendered = false;
+      }
+    }
+
+    // ====== Eventos (delegados, sin inline) ======
+    grid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.btn-add');
+      if (!btn) return;
+      const id = Number(btn.dataset.id);
+      upsertItem(id, +1);
+    });
+
+    lista.addEventListener('click', (e) => {
+      const inc = e.target.closest('.inc');
+      const dec = e.target.closest('.dec');
+      const del = e.target.closest('.del');
+      if (inc){ upsertItem(Number(inc.dataset.id), +1); }
+      if (dec){ upsertItem(Number(dec.dataset.id), -1); }
+      if (del){ removeItem(Number(del.dataset.id)); }
+    });
+
+    ddCategoria.addEventListener('change', applyFilters);
+    inputBuscar.addEventListener('input', applyFilters);
+
+    btnVaciar.addEventListener('click', () => {
+      if (confirm('¿Vaciar carrito?')) { cart.clear(); refreshCart(); }
+    });
+
+    btnFinalizar.addEventListener('click', () => {
+      if (cart.size === 0) { alert('El carrito está vacío.'); return; }
+      alert('✅ Pedido registrado (modo demo). También puedes pagar con PayPal cuando el total sea mayor a 0.');
+      cart.clear();
+      refreshCart();
+    });
+
+    // ====== Init ======
+    document.querySelector('#year').textContent = new Date().getFullYear();
+    renderCategorias();
+    renderProductos(productos);
+    loadCart();
+    refreshCart();
+    applyFilters();
+  </script>
+</body>
+</html>
